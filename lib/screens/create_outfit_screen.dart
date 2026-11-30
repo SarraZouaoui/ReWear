@@ -1,8 +1,10 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../data/fake_clothes.dart';
-import '../data/fake_outfits.dart';
 import '../models/outfit.dart';
+import '../providers/outfit_provider.dart';
 
 class CreateOutfitScreen extends StatefulWidget {
   const CreateOutfitScreen({super.key});
@@ -15,18 +17,18 @@ class _CreateOutfitScreenState extends State<CreateOutfitScreen> {
   final TextEditingController nameController = TextEditingController();
 
   final Set<String> selectedClothingIds = {};
+
   /////
   @override
-void initState() {
-  super.initState();
+  void initState() {
+    super.initState();
 
-  for (final clothing in fakeClothes) {
-    debugPrint('${clothing.name} -> ${clothing.id}');
+    for (final clothing in fakeClothes) {
+      debugPrint('${clothing.name} -> ${clothing.id}');
+    }
   }
-}
 
-
-  void saveOutfit() {
+  Future<void> saveOutfit() async {
     if (nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Donne un nom à ta tenue')),
@@ -48,7 +50,9 @@ void initState() {
       clothingIds: selectedClothingIds.toList(),
     );
 
-    fakeOutfits.add(newOutfit);
+    await context.read<OutfitProvider>().addOutfit(newOutfit);
+
+    if (!mounted) return;
 
     Navigator.pop(context);
   }

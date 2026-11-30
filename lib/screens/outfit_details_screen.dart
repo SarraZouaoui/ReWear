@@ -1,8 +1,10 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../data/fake_clothes.dart';
-import '../data/fake_outfits.dart';
 import '../models/outfit.dart';
+import '../providers/outfit_provider.dart';
 import 'edit_outfit_screen.dart';
 
 class OutfitDetailsScreen extends StatefulWidget {
@@ -21,19 +23,23 @@ class OutfitDetailsScreen extends StatefulWidget {
 class _OutfitDetailsScreenState
     extends State<OutfitDetailsScreen> {
 
-  void toggleFavorite() {
-    setState(() {
-      widget.outfit.isFavorite =
-          !widget.outfit.isFavorite;
-    });
+  Future<void> toggleFavorite() async {
+    await context.read<OutfitProvider>().toggleFavorite(
+      widget.outfit.id,
+    );
   }
 
   Future<void> editOutfit() async {
+    final outfit = context.read<OutfitProvider>().outfits.firstWhere(
+      (item) => item.id == widget.outfit.id,
+      orElse: () => widget.outfit,
+    );
+
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => EditOutfitScreen(
-          outfit: widget.outfit,
+          outfit: outfit,
         ),
       ),
     );
@@ -62,10 +68,12 @@ class _OutfitDetailsScreenState
               child: const Text('Annuler'),
             ),
             TextButton(
-              onPressed: () {
-                fakeOutfits.removeWhere(
-                  (item) => item.id == widget.outfit.id,
+              onPressed: () async {
+                await context.read<OutfitProvider>().deleteOutfit(
+                  widget.outfit.id,
                 );
+
+                if (!mounted) return;
 
                 Navigator.pop(dialogContext);
                 Navigator.pop(context, true);
@@ -83,9 +91,15 @@ class _OutfitDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final outfits = context.watch<OutfitProvider>().outfits;
+
+    final outfit = outfits.firstWhere(
+      (item) => item.id == widget.outfit.id,
+      orElse: () => widget.outfit,
+    );
+
     final selectedClothes = fakeClothes.where(
-      (clothing) =>
-          widget.outfit.clothingIds.contains(clothing.id),
+      (clothing) => outfit.clothingIds.contains(clothing.id),
     ).toList();
 
     return Scaffold(
@@ -99,7 +113,7 @@ class _OutfitDetailsScreenState
           IconButton(
             onPressed: toggleFavorite,
             icon: Icon(
-              widget.outfit.isFavorite
+              outfit.isFavorite
                   ? Icons.favorite
                   : Icons.favorite_border,
               color: Colors.red,
@@ -114,7 +128,7 @@ class _OutfitDetailsScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.outfit.name,
+              outfit.name,
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,

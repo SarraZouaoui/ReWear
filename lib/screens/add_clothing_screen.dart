@@ -78,7 +78,7 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Ajouter un vêtement'),
-      ),
+      ),   
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(

@@ -1,7 +1,10 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../data/fake_clothes.dart';
 import '../models/outfit.dart';
+import '../providers/outfit_provider.dart';
 
 class EditOutfitScreen extends StatefulWidget {
   final Outfit outfit;
@@ -34,7 +37,7 @@ class _EditOutfitScreenState extends State<EditOutfitScreen> {
     };
   }
 
-  void saveChanges() {
+  Future<void> saveChanges() async {
     if (nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -53,13 +56,17 @@ class _EditOutfitScreenState extends State<EditOutfitScreen> {
       return;
     }
 
-    // Modifier le nom de la tenue
-    widget.outfit.name = nameController.text.trim();
+    final updatedOutfit = Outfit(
+      id: widget.outfit.id,
+      name: nameController.text.trim(),
+      clothingIds: selectedClothingIds.toList(),
+      isFavorite: widget.outfit.isFavorite,
+      createdAt: widget.outfit.createdAt,
+    );
 
-    // Modifier la liste des vêtements
-    widget.outfit.clothingIds
-      ..clear()
-      ..addAll(selectedClothingIds);
+    await context.read<OutfitProvider>().updateOutfit(updatedOutfit);
+
+    if (!mounted) return;
 
     // Retourner à l'écran précédent
     Navigator.pop(context, true);

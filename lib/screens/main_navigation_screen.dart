@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'wardrobe_screen.dart';
 import 'looks_screen.dart';
+import 'favorites_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -19,6 +20,7 @@ class _MainNavigationScreenState
   final List<Widget> pages = [
     const WardrobeScreen(),
     const LooksScreen(),
+    const FavoritesScreen(),
   ];
 
   @override
@@ -46,6 +48,11 @@ class _MainNavigationScreenState
             icon: Icon(Icons.layers_outlined),
             selectedIcon: Icon(Icons.layers),
             label: 'Looks',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.favorite_border),
+            selectedIcon: Icon(Icons.favorite),
+            label: 'Favorites',
           ),
         ],
       ),
