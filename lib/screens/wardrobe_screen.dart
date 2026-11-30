@@ -1,7 +1,9 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../models/clothing.dart';
-import '../data/fake_clothes.dart';
+import '../providers/wardrobe_provider.dart';
 import 'add_clothing_screen.dart';
 import 'clothing_detail.dart';
 
@@ -15,7 +17,7 @@ class WardrobeScreen extends StatefulWidget {
 class _WardrobeScreenState extends State<WardrobeScreen> {
   String selectedCategory = 'Tout';
 
-  final Set<String> favorites = {};
+  
 
   final List<String> categories = [
     'Tout',
@@ -25,19 +27,10 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     'Robe',
   ];
 
-  // Filtrer les vêtements par catégorie
-  List<Clothing> get filteredClothes {
-    if (selectedCategory == 'Tout') {
-      return fakeClothes;
-    }
-
-    return fakeClothes
-        .where((clothing) => clothing.category == selectedCategory)
-        .toList();
-  }
-
   // Ouvrir le formulaire et récupérer le nouveau vêtement
   Future<void> openAddClothing() async {
+    final provider = context.read<WardrobeProvider>();
+
     final newClothing = await Navigator.push<Clothing>(
       context,
       MaterialPageRoute(
@@ -46,9 +39,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     );
 
     if (newClothing != null) {
-      setState(() {
-        fakeClothes.add(newClothing);
-      });
+      provider.addClothing(newClothing);
     }
   }
 
@@ -64,19 +55,20 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     );
   }
 
-  // Ajouter ou retirer un vêtement des favoris
-  void toggleFavorite(Clothing clothing) {
-    setState(() {
-      if (favorites.contains(clothing.name)) {
-        favorites.remove(clothing.name);
-      } else {
-        favorites.add(clothing.name);
-      }
-    });
-  }
+  
+
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<WardrobeProvider>();
+    final allClothes = provider.clothes;
+
+    final filteredClothes = selectedCategory == 'Tout'
+        ? allClothes
+        : allClothes
+            .where((clothing) => clothing.category == selectedCategory)
+            .toList();
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F6F1),
       body: SafeArea(
@@ -193,12 +185,10 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: categories.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(width: 8),
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
                     final category = categories[index];
-                    final isSelected =
-                        selectedCategory == category;
+                    final isSelected = selectedCategory == category;
 
                     return GestureDetector(
                       onTap: () {
@@ -207,8 +197,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                         });
                       },
                       child: AnimatedContainer(
-                        duration:
-                            const Duration(milliseconds: 200),
+                        duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 17,
                           vertical: 8,
@@ -217,8 +206,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                           color: isSelected
                               ? const Color(0xFF665343)
                               : Colors.white,
-                          borderRadius:
-                              BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: isSelected
                                 ? const Color(0xFF665343)
@@ -247,8 +235,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
 
               // Products title
               Row(
-                mainAxisAlignment:
-                    MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
                     'New arrivals',
@@ -282,8 +269,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                         ),
                       )
                     : GridView.builder(
-                        padding:
-                            const EdgeInsets.only(bottom: 20),
+                        padding: const EdgeInsets.only(bottom: 20),
                         itemCount: filteredClothes.length,
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
@@ -293,15 +279,13 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                           childAspectRatio: 0.62,
                         ),
                         itemBuilder: (context, index) {
-                          final clothing =
-                              filteredClothes[index];
+                          final clothing = filteredClothes[index];
+                          final isFavorite = provider.isFavorite(clothing.id);
 
-                          final isFavorite =
-                              favorites.contains(clothing.name);
-
-                          return _buildClothingCard(
+                         return _buildClothingCard(
                             clothing,
                             isFavorite,
+                            provider,
                           );
                         },
                       ),
@@ -317,6 +301,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
   Widget _buildClothingCard(
     Clothing clothing,
     bool isFavorite,
+    WardrobeProvider provider,
   ) {
     return GestureDetector(
       onTap: () {
@@ -343,15 +328,13 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                 fit: StackFit.expand,
                 children: [
                   ClipRRect(
-                    borderRadius:
-                        const BorderRadius.vertical(
+                    borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(20),
                     ),
                     child: Image.asset(
                       clothing.image,
                       fit: BoxFit.cover,
-                      errorBuilder:
-                          (context, error, stackTrace) {
+                      errorBuilder: (context, error, stackTrace) {
                         return Container(
                           color: const Color(0xFFF0EDE7),
                           child: const Center(
@@ -372,7 +355,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                     right: 10,
                     child: GestureDetector(
                       onTap: () {
-                        toggleFavorite(clothing);
+                        provider.toggleFavorite(clothing.id);
                       },
                       child: Container(
                         padding: const EdgeInsets.all(8),
@@ -384,9 +367,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                           isFavorite
                               ? Icons.favorite
                               : Icons.favorite_border,
-                          color: isFavorite
-                              ? Colors.red
-                              : Colors.black,
+                          color: isFavorite ? Colors.red : Colors.black,
                           size: 19,
                         ),
                       ),
@@ -400,8 +381,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     clothing.name,
@@ -413,9 +393,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                       color: Color(0xFF252525),
                     ),
                   ),
-
                   const SizedBox(height: 5),
-
                   Text(
                     clothing.category,
                     style: const TextStyle(
@@ -423,9 +401,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                       color: Color(0xFF888888),
                     ),
                   ),
-
                   const SizedBox(height: 5),
-
                   Text(
                     clothing.color,
                     style: const TextStyle(
