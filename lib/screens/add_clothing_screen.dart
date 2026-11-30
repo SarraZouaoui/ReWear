@@ -78,7 +78,7 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Ajouter un vêtement'),
-      ),
+      ),   
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -105,7 +105,7 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: selectedCategory,
+              initialValue: selectedCategory,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
               ),
@@ -145,7 +145,7 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: selectedSeason,
+              initialValue: selectedSeason,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
               ),
