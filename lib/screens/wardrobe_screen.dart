@@ -1,4 +1,6 @@
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -17,25 +19,99 @@ class WardrobeScreen extends StatefulWidget {
 
 class _WardrobeScreenState extends State<WardrobeScreen> {
   String selectedCategory = 'Tout';
+  String selectedSeason = 'Toutes les saisons';
+
+  bool isSearching = false;
+
+  final TextEditingController searchController =
+      TextEditingController();
 
   final List<String> categories = [
     'Tout',
     'Haut',
+    'Bas',
+    'Chaussures',
+    'Accessoire',
     'Manteau',
     'Veste',
     'Robe',
   ];
 
-  List<Clothing> getFilteredClothes(List<Clothing> clothes) {
-    if (selectedCategory == 'Tout') {
-      return clothes;
-    }
+  final List<String> seasons = [
+    'Toutes les saisons',
+    'Printemps',
+    'Été',
+    'Automne',
+    'Hiver',
+  ];
 
-    return clothes
-        .where((clothing) => clothing.category == selectedCategory)
-        .toList();
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
+  // Afficher une image prédéfinie ou une photo de la galerie
+  Widget buildClothingImage(String image) {
+    if (image.startsWith('base64:')) {
+      try {
+        final bytes = base64Decode(image.substring(7));
+
+        return Image.memory(
+          bytes,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return const Icon(Icons.broken_image);
+          },
+        );
+      } catch (e) {
+        return const Icon(Icons.broken_image);
+      }
+    }
+
+    return Image.asset(
+      image,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return Container(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: Center(
+            child: Icon(
+              Icons.image_not_supported_outlined,
+              size: 35,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.5),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // Filtrage par catégorie, saison et recherche
+  List<Clothing> getFilteredClothes(List<Clothing> clothes) {
+    final query = searchController.text.trim().toLowerCase();
+
+    return clothes.where((clothing) {
+      final matchesCategory = selectedCategory == 'Tout' ||
+          clothing.category == selectedCategory;
+
+      final matchesSeason = selectedSeason == 'Toutes les saisons' ||
+          clothing.season == selectedSeason;
+
+      final matchesSearch =
+          clothing.name.toLowerCase().contains(query) ||
+          clothing.category.toLowerCase().contains(query) ||
+          clothing.color.toLowerCase().contains(query) ||
+          clothing.season.toLowerCase().contains(query);
+
+      return matchesCategory && matchesSeason && matchesSearch;
+    }).toList();
+  }
+
+  // Ouvrir le formulaire d'ajout
   Future<void> openAddClothing() async {
     final newClothing = await Navigator.push<Clothing>(
       context,
@@ -51,6 +127,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     }
   }
 
+  // Ouvrir les détails
   void openClothingDetail(Clothing clothing) {
     Navigator.push(
       context,
@@ -73,6 +150,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
+
       floatingActionButton: FloatingActionButton(
         onPressed: openAddClothing,
         tooltip: 'Ajouter un vêtement',
@@ -80,6 +158,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
         foregroundColor: colors.onPrimary,
         child: const Icon(Icons.add),
       ),
+
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -136,15 +215,30 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                         ),
                         child: IconButton(
                           padding: EdgeInsets.zero,
-                          onPressed: () {},
+                          tooltip: isSearching
+                              ? 'Fermer la recherche'
+                              : 'Rechercher',
+                          onPressed: () {
+                            setState(() {
+                              isSearching = !isSearching;
+
+                              if (!isSearching) {
+                                searchController.clear();
+                              }
+                            });
+                          },
                           icon: Icon(
-                            Icons.search_rounded,
+                            isSearching
+                                ? Icons.close_rounded
+                                : Icons.search_rounded,
                             size: 21,
                             color: colors.onSurface,
                           ),
                         ),
                       ),
+
                       const SizedBox(width: 8),
+
                       Container(
                         width: 40,
                         height: 40,
@@ -173,6 +267,40 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                   ),
                 ],
               ),
+
+              // Search field
+              if (isSearching) ...[
+                const SizedBox(height: 15),
+
+                TextField(
+                  controller: searchController,
+                  onChanged: (value) {
+                    setState(() {});
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Nom, couleur, catégorie, saison...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: searchController.text.isNotEmpty
+                        ? IconButton(
+                            onPressed: () {
+                              searchController.clear();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.close),
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: colors.surface,
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(15),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ],
 
               const SizedBox(height: 19),
 
@@ -209,8 +337,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                       const SizedBox(width: 8),
                   itemBuilder: (context, index) {
                     final category = categories[index];
-                    final isSelected =
-                        selectedCategory == category;
+                    final isSelected = selectedCategory == category;
 
                     return GestureDetector(
                       onTap: () {
@@ -253,6 +380,59 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                 ),
               ),
 
+              const SizedBox(height: 14),
+
+              // Season dropdown
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: colors.outline.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: selectedSeason,
+                    isExpanded: true,
+                    icon: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: colors.primary,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    dropdownColor: colors.surface,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: colors.onSurface,
+                    ),
+                    items: seasons.map((season) {
+                      return DropdownMenuItem<String>(
+                        value: season,
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.wb_sunny_outlined,
+                              size: 18,
+                              color: colors.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(season),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      if (value == null) return;
+
+                      setState(() {
+                        selectedSeason = value;
+                      });
+                    },
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 19),
 
               // Products title
@@ -284,7 +464,12 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                 child: clothes.isEmpty
                     ? Center(
                         child: Text(
-                          'Aucun vêtement dans cette catégorie.',
+                          searchController.text.isNotEmpty ||
+                                  selectedSeason != 'Toutes les saisons' ||
+                                  selectedCategory != 'Tout'
+                              ? 'Aucun vêtement trouvé avec ces filtres.'
+                              : 'Aucun vêtement dans votre garde-robe.',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             color: colors.onSurface.withValues(alpha: 0.6),
                           ),
@@ -357,22 +542,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(20),
                     ),
-                    child: Image.asset(
-                      clothing.image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: colors.surfaceContainerHighest,
-                          child: Center(
-                            child: Icon(
-                              Icons.image_not_supported_outlined,
-                              size: 35,
-                              color: colors.onSurface.withValues(alpha: 0.5),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                    child: buildClothingImage(clothing.image),
                   ),
 
                   // Favorite button
@@ -421,7 +591,9 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                       color: colors.onSurface,
                     ),
                   ),
+
                   const SizedBox(height: 5),
+
                   Text(
                     clothing.category,
                     style: TextStyle(
@@ -429,7 +601,9 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                       color: colors.onSurface.withValues(alpha: 0.6),
                     ),
                   ),
+
                   const SizedBox(height: 5),
+
                   Text(
                     clothing.color,
                     style: TextStyle(

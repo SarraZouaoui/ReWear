@@ -1,9 +1,19 @@
 
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
 import '../models/clothing.dart';
 
 class AddClothingScreen extends StatefulWidget {
-  const AddClothingScreen({super.key});
+  final Clothing? clothing;
+
+  const AddClothingScreen({
+    super.key,
+    this.clothing,
+  });
 
   @override
   State<AddClothingScreen> createState() => _AddClothingScreenState();
@@ -12,6 +22,8 @@ class AddClothingScreen extends StatefulWidget {
 class _AddClothingScreenState extends State<AddClothingScreen> {
   final TextEditingController nameController = TextEditingController();
   final TextEditingController colorController = TextEditingController();
+
+  final ImagePicker imagePicker = ImagePicker();
 
   String selectedCategory = 'Haut';
   String selectedSeason = 'Été';
@@ -43,19 +55,102 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
     'assets/images/robe_rose.png',
   ];
 
-  void addClothing() {
-    if (nameController.text.trim().isEmpty ||
-        colorController.text.trim().isEmpty ||
-        selectedImage == null) {
+  @override
+  void initState() {
+    super.initState();
+
+    final clothing = widget.clothing;
+
+    if (clothing != null) {
+      nameController.text = clothing.name;
+      colorController.text = clothing.color;
+      selectedCategory = clothing.category;
+      selectedSeason = clothing.season;
+      selectedImage = clothing.image;
+    }
+  }
+
+  // Fonction 1 : choisir une photo depuis la galerie
+  Future<void> pickImageFromGallery() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Veuillez remplir tous les champs et choisir une photo.'),
+          content: Text(
+            'La galerie est disponible uniquement sur Android.',
+          ),
         ),
       );
       return;
     }
 
-    Clothing newClothing = Clothing(
+    try {
+      final XFile? pickedImage = await imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 1200,
+      );
+
+      if (pickedImage == null) return;
+
+      // Fonction 2 : encoder la photo pour la sauvegarder
+      await saveImageLocally(pickedImage);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Impossible de sélectionner cette photo.'),
+        ),
+      );
+    }
+  }
+
+  // Fonction 2 : préparer et conserver la photo sélectionnée
+  Future<void> saveImageLocally(XFile image) async {
+    final bytes = await image.readAsBytes();
+
+    final encodedImage = base64Encode(bytes);
+
+    if (!mounted) return;
+
+    setState(() {
+      selectedImage = 'base64:$encodedImage';
+    });
+  }
+
+  // Afficher une image prédéfinie ou une photo de la galerie
+  Widget buildSelectedImage(String image) {
+    if (image.startsWith('base64:')) {
+      final bytes = base64Decode(image.substring(7));
+
+      return Image.memory(
+        bytes,
+        fit: BoxFit.contain,
+      );
+    }
+
+    return Image.asset(
+      image,
+      fit: BoxFit.contain,
+    );
+  }
+
+  void saveClothing() {
+    if (nameController.text.trim().isEmpty ||
+        colorController.text.trim().isEmpty ||
+        selectedImage == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Veuillez remplir tous les champs et choisir une photo.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final savedClothing = Clothing(
+      id: widget.clothing?.id,
       name: nameController.text.trim(),
       category: selectedCategory,
       color: colorController.text.trim(),
@@ -63,7 +158,7 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
       image: selectedImage!,
     );
 
-    Navigator.pop(context, newClothing);
+    Navigator.pop(context, savedClothing);
   }
 
   @override
@@ -75,10 +170,14 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.clothing != null;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ajouter un vêtement'),
-      ),   
+        title: Text(
+          isEditing ? 'Modifier le vêtement' : 'Ajouter un vêtement',
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -116,9 +215,11 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
                 );
               }).toList(),
               onChanged: (value) {
-                setState(() {
-                  selectedCategory = value!;
-                });
+                if (value != null) {
+                  setState(() {
+                    selectedCategory = value;
+                  });
+                }
               },
             ),
 
@@ -156,9 +257,11 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
                 );
               }).toList(),
               onChanged: (value) {
-                setState(() {
-                  selectedSeason = value!;
-                });
+                if (value != null) {
+                  setState(() {
+                    selectedSeason = value;
+                  });
+                }
               },
             ),
 
@@ -167,6 +270,49 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
             const Text(
               'Photo du vêtement',
               style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+
+            // Bouton de galerie
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: pickImageFromGallery,
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Choisir depuis la galerie'),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Aperçu de la photo sélectionnée
+            if (selectedImage != null) ...[
+              const Text(
+                'Photo sélectionnée',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 10),
+              Center(
+                child: Container(
+                  width: 140,
+                  height: 140,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: buildSelectedImage(selectedImage!),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+
+            const Text(
+              'Ou choisir une image prédéfinie',
+              style: TextStyle(fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 12),
 
@@ -207,8 +353,12 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: addClothing,
-                child: const Text('Ajouter le vêtement'),
+                onPressed: saveClothing,
+                child: Text(
+                  isEditing
+                      ? 'Enregistrer les modifications'
+                      : 'Ajouter le vêtement',
+                ),
               ),
             ),
           ],

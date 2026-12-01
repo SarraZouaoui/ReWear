@@ -1,10 +1,13 @@
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/fake_clothes.dart';
+import '../models/clothing.dart';
 import '../models/outfit.dart';
 import '../providers/outfit_provider.dart';
+import '../providers/wardrobe_provider.dart';
 import 'edit_outfit_screen.dart';
 
 class OutfitDetailsScreen extends StatefulWidget {
@@ -51,58 +54,90 @@ class _OutfitDetailsScreenState
     }
   }
 
+  void deleteOutfit() {
+    final outfitProvider = context.read<OutfitProvider>();
 
-void deleteOutfit() {
-  final outfitProvider = context.read<OutfitProvider>();
-
-  showDialog(
-    context: context,
-    builder: (dialogContext) {
-      return AlertDialog(
-        title: const Text('Supprimer la tenue'),
-        content: const Text(
-          'Voulez-vous vraiment supprimer cette tenue ?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-            },
-            child: const Text('Annuler'),
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Supprimer la tenue'),
+          content: const Text(
+            'Voulez-vous vraiment supprimer cette tenue ?',
           ),
-          TextButton(
-            onPressed: () async {
-              await outfitProvider.deleteOutfit(
-                widget.outfit.id,
-              );
-
-              if (!mounted) return;
-
-              Navigator.pop(dialogContext);
-              Navigator.pop(context, true);
-            },
-            child: const Text(
-              'Supprimer',
-              style: TextStyle(color: Colors.red),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Annuler'),
             ),
-          ),
-        ],
-      );
-    },
-  );
-}
+            TextButton(
+              onPressed: () async {
+                await outfitProvider.deleteOutfit(
+                  widget.outfit.id,
+                );
 
+                if (!mounted) return;
+
+                Navigator.pop(dialogContext);
+                Navigator.pop(context, true);
+              },
+              child: const Text(
+                'Supprimer',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Afficher les images Base64 ou les images prédéfinies
+  Widget buildClothingImage(Clothing clothing) {
+    if (clothing.image.startsWith('base64:')) {
+      return Image.memory(
+        base64Decode(clothing.image.substring(7)),
+        width: 65,
+        height: 75,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return const Icon(
+            Icons.checkroom,
+            size: 40,
+          );
+        },
+      );
+    }
+
+    return Image.asset(
+      clothing.image,
+      width: 65,
+      height: 75,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return const Icon(
+          Icons.checkroom,
+          size: 40,
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final outfits = context.watch<OutfitProvider>().outfits;
+
+    final wardrobeProvider = context.watch<WardrobeProvider>();
 
     final outfit = outfits.firstWhere(
       (item) => item.id == widget.outfit.id,
       orElse: () => widget.outfit,
     );
 
-    final selectedClothes = fakeClothes.where(
+    // Récupérer les vêtements depuis la garde-robe complète
+    final selectedClothes = wardrobeProvider.clothes.where(
       (clothing) => outfit.clothingIds.contains(clothing.id),
     ).toList();
 
@@ -169,18 +204,7 @@ void deleteOutfit() {
                   child: ListTile(
                     contentPadding: const EdgeInsets.all(10),
 
-                    leading: Image.asset(
-                      clothing.image,
-                      width: 65,
-                      height: 75,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.checkroom,
-                          size: 40,
-                        );
-                      },
-                    ),
+                    leading: buildClothingImage(clothing),
 
                     title: Text(
                       clothing.name,

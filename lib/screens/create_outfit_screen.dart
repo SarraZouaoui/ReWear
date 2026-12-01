@@ -1,10 +1,13 @@
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/fake_clothes.dart';
 import '../models/outfit.dart';
+import '../models/clothing.dart';
 import '../providers/outfit_provider.dart';
+import '../providers/wardrobe_provider.dart';
 
 class CreateOutfitScreen extends StatefulWidget {
   const CreateOutfitScreen({super.key});
@@ -17,16 +20,6 @@ class _CreateOutfitScreenState extends State<CreateOutfitScreen> {
   final TextEditingController nameController = TextEditingController();
 
   final Set<String> selectedClothingIds = {};
-
-  /////
-  @override
-  void initState() {
-    super.initState();
-
-    for (final clothing in fakeClothes) {
-      debugPrint('${clothing.name} -> ${clothing.id}');
-    }
-  }
 
   Future<void> saveOutfit() async {
     if (nameController.text.trim().isEmpty) {
@@ -63,8 +56,42 @@ class _CreateOutfitScreenState extends State<CreateOutfitScreen> {
     super.dispose();
   }
 
+  // Afficher les images prédéfinies ou celles de la galerie
+  Widget buildClothingImage(Clothing clothing) {
+    if (clothing.image.startsWith('base64:')) {
+      return Image.memory(
+        base64Decode(clothing.image.substring(7)),
+        width: 55,
+        height: 65,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return const Icon(
+            Icons.checkroom,
+            size: 40,
+          );
+        },
+      );
+    }
+
+    return Image.asset(
+      clothing.image,
+      width: 55,
+      height: 65,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return const Icon(
+          Icons.checkroom,
+          size: 40,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Récupérer tous les vêtements de la garde-robe
+    final clothes = context.watch<WardrobeProvider>().clothes;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F6F1),
       appBar: AppBar(
@@ -108,51 +135,44 @@ class _CreateOutfitScreenState extends State<CreateOutfitScreen> {
           const SizedBox(height: 10),
 
           Expanded(
-            child: ListView.builder(
-              itemCount: fakeClothes.length,
-              itemBuilder: (context, index) {
-                final clothing = fakeClothes[index];
+            child: clothes.isEmpty
+                ? const Center(
+                    child: Text('Aucun vêtement dans votre garde-robe'),
+                  )
+                : ListView.builder(
+                    itemCount: clothes.length,
+                    itemBuilder: (context, index) {
+                      final clothing = clothes[index];
 
-                final isSelected =
-                    selectedClothingIds.contains(clothing.id);
+                      final isSelected =
+                          selectedClothingIds.contains(clothing.id);
 
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 5,
-                  ),
-                  child: CheckboxListTile(
-                    value: isSelected,
-                    activeColor: const Color(0xFF705C4B),
-                    title: Text(clothing.name),
-                    subtitle: Text(
-                      '${clothing.category} • ${clothing.color} • ${clothing.season}',
-                    ),
-                    secondary: Image.asset(
-                      clothing.image,
-                      width: 55,
-                      height: 65,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.checkroom,
-                          size: 40,
-                        );
-                      },
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        if (value == true) {
-                          selectedClothingIds.add(clothing.id);
-                        } else {
-                          selectedClothingIds.remove(clothing.id);
-                        }
-                      });
+                      return Card(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 5,
+                        ),
+                        child: CheckboxListTile(
+                          value: isSelected,
+                          activeColor: const Color(0xFF705C4B),
+                          title: Text(clothing.name),
+                          subtitle: Text(
+                            '${clothing.category} • ${clothing.color} • ${clothing.season}',
+                          ),
+                          secondary: buildClothingImage(clothing),
+                          onChanged: (value) {
+                            setState(() {
+                              if (value == true) {
+                                selectedClothingIds.add(clothing.id);
+                              } else {
+                                selectedClothingIds.remove(clothing.id);
+                              }
+                            });
+                          },
+                        ),
+                      );
                     },
                   ),
-                );
-              },
-            ),
           ),
 
           Padding(

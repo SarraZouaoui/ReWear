@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/outfit.dart';
 import '../providers/outfit_provider.dart';
+import '../providers/wardrobe_provider.dart';
 import '../providers/theme_provider.dart';
 import 'create_outfit_screen.dart';
 import 'outfit_details_screen.dart';
@@ -39,6 +40,8 @@ class _LooksScreenState extends State<LooksScreen> {
   @override
   Widget build(BuildContext context) {
     final outfits = context.watch<OutfitProvider>().outfits;
+    final clothes = context.watch<WardrobeProvider>().clothes;
+
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
@@ -84,6 +87,13 @@ class _LooksScreenState extends State<LooksScreen> {
               itemBuilder: (context, index) {
                 final outfit = outfits[index];
 
+                final clothingCount = clothes
+                    .where(
+                      (clothing) =>
+                          outfit.clothingIds.contains(clothing.id),
+                    )
+                    .length;
+
                 return Card(
                   margin: const EdgeInsets.only(bottom: 12),
                   color: colors.surface,
@@ -110,7 +120,7 @@ class _LooksScreenState extends State<LooksScreen> {
                       ),
                     ),
                     subtitle: Text(
-                      '${outfit.clothingIds.length} vêtement(s)',
+                      '$clothingCount vêtement(s)',
                       style: TextStyle(
                         color: colors.onSurface.withValues(alpha: 0.65),
                       ),
@@ -129,13 +139,13 @@ class _LooksScreenState extends State<LooksScreen> {
               },
             ),
 
-     floatingActionButton: FloatingActionButton(
-  heroTag: 'looksFab',
-  onPressed: openCreateOutfit,
-  backgroundColor: colors.primary,
-  foregroundColor: colors.onPrimary,
-  child: const Icon(Icons.add),
-),
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'looksFab',
+        onPressed: openCreateOutfit,
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
+        child: const Icon(Icons.add),
+      ),
     );
   }
 }

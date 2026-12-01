@@ -1,10 +1,13 @@
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/fake_clothes.dart';
+import '../models/clothing.dart';
 import '../models/outfit.dart';
 import '../providers/outfit_provider.dart';
+import '../providers/wardrobe_provider.dart';
 
 class EditOutfitScreen extends StatefulWidget {
   final Outfit outfit;
@@ -80,6 +83,8 @@ class _EditOutfitScreenState extends State<EditOutfitScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final clothes = context.watch<WardrobeProvider>().clothes;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F6F1),
 
@@ -128,9 +133,9 @@ class _EditOutfitScreenState extends State<EditOutfitScreen> {
 
           Expanded(
             child: ListView.builder(
-              itemCount: fakeClothes.length,
+              itemCount: clothes.length,
               itemBuilder: (context, index) {
-                final clothing = fakeClothes[index];
+                final clothing = clothes[index];
 
                 final isSelected =
                     selectedClothingIds.contains(clothing.id);
@@ -152,18 +157,33 @@ class _EditOutfitScreenState extends State<EditOutfitScreen> {
                       '${clothing.season}',
                     ),
 
-                    secondary: Image.asset(
-                      clothing.image,
-                      width: 55,
-                      height: 65,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.checkroom,
-                          size: 40,
-                        );
-                      },
-                    ),
+                    secondary: clothing.image.startsWith('base64:')
+                        ? Image.memory(
+                            base64Decode(
+                              clothing.image.substring(7),
+                            ),
+                            width: 55,
+                            height: 65,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Icon(
+                                Icons.checkroom,
+                                size: 40,
+                              );
+                            },
+                          )
+                        : Image.asset(
+                            clothing.image,
+                            width: 55,
+                            height: 65,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Icon(
+                                Icons.checkroom,
+                                size: 40,
+                              );
+                            },
+                          ),
 
                     onChanged: (value) {
                       setState(() {

@@ -14,6 +14,9 @@ Future<void> main() async {
   final outfitProvider = OutfitProvider();
   final themeProvider = ThemeProvider();
 
+  // Restaurer la garde-robe et ses favoris
+  await wardrobeProvider.loadClothes();
+
   // Charger les tenues sauvegardées
   await outfitProvider.loadOutfits();
 
