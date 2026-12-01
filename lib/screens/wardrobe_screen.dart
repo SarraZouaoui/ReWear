@@ -9,6 +9,7 @@ import '../providers/wardrobe_provider.dart';
 import '../providers/theme_provider.dart';
 import 'add_clothing_screen.dart';
 import 'clothing_detail.dart';
+import 'weather_screen.dart';
 
 class WardrobeScreen extends StatefulWidget {
   const WardrobeScreen({super.key});
@@ -167,106 +168,146 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
             children: [
               const SizedBox(height: 8),
 
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF514438)
-                              : const Color(0xFFE8DED0),
-                          borderRadius: BorderRadius.circular(11),
+              //Header
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF514438)
+                                : const Color(0xFFE8DED0),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(
+                            Icons.checkroom_rounded,
+                            color: isDark
+                                ? const Color(0xFFF0DCC7)
+                                : const Color(0xFF665343),
+                            size: 20,
+                          ),
                         ),
-                        child: Icon(
-                          Icons.checkroom_rounded,
-                          color: isDark
-                              ? const Color(0xFFF0DCC7)
-                              : const Color(0xFF665343),
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 9),
-                      Text(
-                        'ReWear',
-                        style: TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -0.8,
-                          color: colors.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  // Search and theme buttons
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: colors.surface,
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          tooltip: isSearching
-                              ? 'Fermer la recherche'
-                              : 'Rechercher',
-                          onPressed: () {
-                            setState(() {
-                              isSearching = !isSearching;
-
-                              if (!isSearching) {
-                                searchController.clear();
-                              }
-                            });
-                          },
-                          icon: Icon(
-                            isSearching
-                                ? Icons.close_rounded
-                                : Icons.search_rounded,
-                            size: 21,
+                        const SizedBox(width: 9),
+                        Text(
+                          'ReWear',
+                          style: TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -0.8,
                             color: colors.onSurface,
                           ),
                         ),
-                      ),
+                      ],
+                    ),
 
-                      const SizedBox(width: 8),
+                    // Search, theme and weather buttons
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            tooltip: isSearching
+                                ? 'Fermer la recherche'
+                                : 'Rechercher',
+                            onPressed: () {
+                              setState(() {
+                                isSearching = !isSearching;
 
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: colors.surface,
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          tooltip: isDark
-                              ? 'Activer le thème clair'
-                              : 'Activer le thème sombre',
-                          onPressed: () {
-                            context.read<ThemeProvider>().toggleTheme();
-                          },
-                          icon: Icon(
-                            isDark
-                                ? Icons.light_mode_rounded
-                                : Icons.dark_mode_rounded,
-                            size: 21,
-                            color: colors.onSurface,
+                                if (!isSearching) {
+                                  searchController.clear();
+                                }
+                              });
+                            },
+                            icon: Icon(
+                              isSearching
+                                  ? Icons.close_rounded
+                                  : Icons.search_rounded,
+                              size: 21,
+                              color: colors.onSurface,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+
+                        const SizedBox(width: 8),
+
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            tooltip: isDark
+                                ? 'Activer le thème clair'
+                                : 'Activer le thème sombre',
+                            onPressed: () {
+                              context.read<ThemeProvider>().toggleTheme();
+                            },
+                            icon: Icon(
+                              isDark
+                                  ? Icons.light_mode_rounded
+                                  : Icons.dark_mode_rounded,
+                              size: 21,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(width: 8),
+
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            tooltip: 'Météo',
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const WeatherScreen(),
+                                ),
+                              );
+                            },
+                            icon: Icon(
+                              Icons.wb_cloudy_outlined,
+                              size: 21,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
+
 
               // Search field
               if (isSearching) ...[
